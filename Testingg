@@ -1,0 +1,36 @@
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local gui = player:WaitForChild("PlayerGui")
+
+local monitored = {}
+
+local function monitor(obj)
+    if monitored[obj] then return end
+    monitored[obj] = true
+
+    if obj:IsA("GuiButton") then
+        obj.Activated:Connect(function()
+            print("[CLICK]", obj:GetFullName())
+        end)
+    end
+
+    if obj:IsA("GuiObject") then
+        obj:GetPropertyChangedSignal("Visible"):Connect(function()
+            print("[VISIBLE]", obj:GetFullName(), obj.Visible)
+        end)
+    end
+
+    if obj:IsA("ScreenGui") then
+        obj:GetPropertyChangedSignal("Enabled"):Connect(function()
+            print("[ENABLED]", obj:GetFullName(), obj.Enabled)
+        end)
+    end
+end
+
+for _, obj in ipairs(gui:GetDescendants()) do
+    monitor(obj)
+end
+
+gui.DescendantAdded:Connect(monitor)
+
+print("[GUI MONITOR] Iniciado")

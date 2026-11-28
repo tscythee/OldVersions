@@ -1,36 +1,72 @@
 local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local gui = player:WaitForChild("PlayerGui")
 
-local monitored = {}
+local before = nil
 
-local function monitor(obj)
-    if monitored[obj] then return end
-    monitored[obj] = true
+local function snapshot()
+    local data = {}
 
-    if obj:IsA("GuiButton") then
-        obj.Activated:Connect(function()
-            print("[CLICK]", obj:GetFullName())
-        end)
+    for _, obj in ipairs(gui:GetDescendants()) do
+        if obj:IsA("GuiObject") then
+            data[obj] = {
+                path = obj:GetFullName(),
+                state = tostring(obj.Visible),
+                position = tostring(obj.Position)
+            }
+        elseif obj:IsA("ScreenGui") then
+            data[obj] = {
+                path = obj:GetFullName(),
+                state = tostring(obj.Enabled)
+            }
+        end
     end
 
-    if obj:IsA("GuiObject") then
-        obj:GetPropertyChangedSignal("Visible"):Connect(function()
-            print("[VISIBLE]", obj:GetFullName(), obj.Visible)
-        end)
-    end
-
-    if obj:IsA("ScreenGui") then
-        obj:GetPropertyChangedSignal("Enabled"):Connect(function()
-            print("[ENABLED]", obj:GetFullName(), obj.Enabled)
-        end)
-    end
+    return data
 end
 
-for _, obj in ipairs(gui:GetDescendants()) do
-    monitor(obj)
-end
+UIS.InputBegan:Connect(function(input, processed)
+    if processed then return end
 
-gui.DescendantAdded:Connect(monitor)
+    if input.KeyCode == Enum.KeyCode.F6 then
+        before = snapshot()
+        print("[INSPECTOR] Estado inicial registrado.")
 
-print("[GUI MONITOR] Iniciado")
+    elseif input.KeyCode == Enum.KeyCode.F7 then
+        if not before then
+            warn("Pressione F6 primeiro.")
+            return
+        end
+
+        local after = snapshot()
+
+        print("===== ALTERAÇÕES DA GUI =====")
+
+        for obj, current in pairs(after) do
+            local old = before[obj]
+
+            if not old then
+                print("[NOVO]", current.path)
+
+            elseif old.state ~= current.state then
+                print(
+                    "[VISIBILIDADE]",
+                    current.path,
+                    old.state,
+                    "->",
+                    current.state
+                )
+
+            elseif old.position ~= current.position then
+                print("[POSIÇÃO]", current.path)
+            end
+        end
+
+        print("===== FIM =====")
+    end
+end)
+
+print("[GUI INSPECTOR] Ativo")
+print("F6 - Registrar interface")
+print("F7 - Comparar alterações")

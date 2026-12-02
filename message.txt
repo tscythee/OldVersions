@@ -1,290 +1,3 @@
--- GUI nova carregada antes do sistema de acesso; controles reais só são ligados após autorização.
-    local function buildV2Shell()
--- Daishyn Zoom | Laboratório de interface independente
--- Demonstração visual para execução no cliente. Dados demonstrativos.
-local Players = game:GetService('Players')
-local UIS = game:GetService('UserInputService')
-local HttpService = game:GetService('HttpService')
-local RunService = game:GetService('RunService')
-local TweenService = game:GetService('TweenService')
-local player = Players.LocalPlayer
-if not player then error('Daishyn Demo: jogador local indisponível; execute no cliente.') end
-local playerGui = player:WaitForChild('PlayerGui')
-local existing = playerGui:FindFirstChild('DaishynZoomDemo')
-if existing then existing:Destroy() end
-
-local theme = {bg=Color3.fromRGB(12,12,14), side=Color3.fromRGB(17,17,19), panel=Color3.fromRGB(22,22,24), field=Color3.fromRGB(32,32,35), selected=Color3.fromRGB(43,43,48), text=Color3.fromRGB(241,241,243), muted=Color3.fromRGB(160,160,169), accent=Color3.fromRGB(230,230,235)}
-local semantic={discord=Color3.fromRGB(88,101,242),discordHover=Color3.fromRGB(111,123,250),error=Color3.fromRGB(239,83,80),warning=Color3.fromRGB(234,181,79),success=Color3.fromRGB(70,201,139),accent=Color3.fromRGB(232,232,237),muted=Color3.fromRGB(128,128,135)}
-local connections, bindings, index, pages, navs = {}, {}, {}, {}, {}
-local descriptions = {}
-local state = {descriptions=true, compact=false, animations=true, scale=100, color='Graphite'}
-local refreshControls = {}
-local currentPage = 'Home'
-local destroyed = false
-local function connect(signal, callback) local c=signal:Connect(callback); table.insert(connections,c); return c end
-local function create(class, props, parent)
- local object=Instance.new(class)
- for k,v in pairs(props or {}) do object[k]=v end
- object.Parent=parent
- return object
-end
-local function bind(o, property, token) table.insert(bindings,{o,property,token}); o[property]=theme[token]; return o end
-local function round(o,r) create('UICorner',{CornerRadius=UDim.new(0,r)},o) end
-local function padding(o,l,t,r,b) create('UIPadding',{PaddingLeft=UDim.new(0,l),PaddingTop=UDim.new(0,t),PaddingRight=UDim.new(0,r),PaddingBottom=UDim.new(0,b)},o) end
-local function frame(parent,token,props) local o=create('Frame',props,parent); o.BorderSizePixel=0; return bind(o,'BackgroundColor3',token) end
-local function label(parent,text,size,token,props)
- local o=create('TextLabel',props,parent); o.BackgroundTransparency=1; if not props or not props.Font then o.Font=Enum.Font.BuilderSans end; o.TextSize=size; o.Text=text; if not props or not props.TextXAlignment then o.TextXAlignment=Enum.TextXAlignment.Left end; return bind(o,'TextColor3',token or 'text')
-end
-local function button(parent,text,token,props)
- local o=create('TextButton',props,parent); o.AutoButtonColor=false; o.BorderSizePixel=0; if not props or not props.Font then o.Font=Enum.Font.BuilderSans end; if not props or not props.TextSize then o.TextSize=14 end; o.Text=text; bind(o,'TextColor3','text'); if token then bind(o,'BackgroundColor3',token) else o.BackgroundTransparency=1 end; return o
-end
-local gui=create('ScreenGui',{Name='DaishynZoomDemo',ResetOnSpawn=false,ZIndexBehavior=Enum.ZIndexBehavior.Sibling},playerGui)
-local root=frame(gui,'bg',{Name='Window',AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.new(1,-24,1,-24),ClipsDescendants=true})
-create('UISizeConstraint',{MaxSize=Vector2.new(860,540)},root); round(root,12)
-local side=frame(root,'side',{Name='Sidebar',Size=UDim2.new(0,160,1,0)})
-local brand=label(side,'DAISHYN\nZOOM',15,'text',{Position=UDim2.fromOffset(49,12),Size=UDim2.new(1,-55,0,42),Font=Enum.Font.BuilderSansBold})
-local logo=create('ImageLabel',{Name='Logo',BackgroundTransparency=1,Position=UDim2.fromOffset(13,17),Size=UDim2.fromOffset(29,29),Image='rbxthumb://type=Asset&id=93183238335305&w=150&h=150',ScaleType=Enum.ScaleType.Fit},side)
-local sidebar= create('ScrollingFrame',{Name='Navigation',BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.fromOffset(8,70),Size=UDim2.new(1,-16,1,-80),CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollBarThickness=2,ScrollBarImageColor3=Color3.fromRGB(65,65,70)},side)
-create('UIListLayout',{Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder},sidebar)
-local main=frame(root,'bg',{Name='Main',Position=UDim2.fromOffset(160,0),Size=UDim2.new(1,-160,1,0)})
-local header=frame(main,'bg',{Size=UDim2.new(1,0,0,52)})
-local titleIcon=create('ImageLabel',{Name='PageIcon',BackgroundTransparency=1,Position=UDim2.fromOffset(16,17),Size=UDim2.fromOffset(18,18),Image='rbxassetid://98755624629571',ScaleType=Enum.ScaleType.Fit},header);bind(titleIcon,'ImageColor3','text')
-local title=label(header,'Início',17,'text',{Position=UDim2.fromOffset(44,0),Size=UDim2.new(1,-220,1,0),Font=Enum.Font.BuilderSansMedium})
-local function headButton(text,x) return button(header,text,'field',{Position=UDim2.new(1,x,0,10),Size=UDim2.fromOffset(32,32)}) end
-local searchButton=headButton('',-152); local searchIcon=create('ImageLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(8,8),Size=UDim2.fromOffset(16,16),Image='rbxassetid://121018724060431',ScaleType=Enum.ScaleType.Fit},searchButton);bind(searchIcon,'ImageColor3','text'); local collapse=headButton('≡',-114); local minimize=headButton('−',-76); local close=headButton('×',-38)
-for _,b in ipairs({searchButton,collapse,minimize,close}) do
- round(b,7)
- connect(b.MouseEnter,function() TweenService:Create(b,TweenInfo.new(.15),{BackgroundColor3=if b==close then semantic.error else theme.selected}):Play() end)
- connect(b.MouseLeave,function() TweenService:Create(b,TweenInfo.new(.15),{BackgroundColor3=theme.field}):Play() end)
-end
-local content=frame(main,'bg',{Name='Content',Position=UDim2.fromOffset(0,52),Size=UDim2.new(1,0,1,-52)})
-local restore=button(gui,'Daishyn Zoom','field',{Position=UDim2.fromOffset(12,90),Size=UDim2.fromOffset(140,36),Visible=false}); round(restore,8)
-local pageTitles={Home='Início',Main='Principal',Character='Personagem',Visuals='Visuais',Ball='Bola',Skin='Aparência',Tools='Ferramentas',Protect='Personalização',Keybinds='Atalhos',Config='Configurações',Credits='Créditos'}
-local function selectPage(name)
- currentPage=name
- for n,p in pairs(pages) do p.Visible=n==name;navs[n].BackgroundTransparency=if n==name then 0 else 1;local mark=navs[n]:FindFirstChild('ActiveMark');if mark then mark.Visible=n==name end end
- title.Text=pageTitles[name] or name
- local icon=navs[name] and navs[name]:FindFirstChild('Icon');if icon then
-  titleIcon.Image=icon.Image
-  local old=titleIcon:FindFirstChild('BallOutline');if old then old:Destroy() end
-  local ball=icon:FindFirstChild('BallOutline');if ball then ball:Clone().Parent=titleIcon end
- end
-end
-local navOrder=0
-local function page(name,group)
- local groupNames={Home='VISÃO GERAL',Main='JOGABILIDADE',Visuals='VISUAL',Tools='FERRAMENTAS',Config='INTERFACE'}
- if groupNames[name] then navOrder+=1;local h=label(sidebar,groupNames[name],10,'muted',{Name='CategoryHeading',LayoutOrder=navOrder,Size=UDim2.new(1,0,0,22)});padding(h,10,0,0,0) end
- navOrder+=1
- local nav=button(sidebar,pageTitles[name] or name,'selected',{LayoutOrder=navOrder,Size=UDim2.new(1,-2,0,32),TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1}); padding(nav,38,0,4,0);round(nav,7);navs[name]=nav
- local mark=frame(nav,'accent',{Name='ActiveMark',Visible=false,Position=UDim2.fromOffset(-38,6),Size=UDim2.fromOffset(3,20)});round(mark,2)
- connect(nav.MouseEnter,function() if currentPage~=name then TweenService:Create(nav,TweenInfo.new(.15),{BackgroundTransparency=.35}):Play() end end)
- connect(nav.MouseLeave,function() if currentPage~=name then TweenService:Create(nav,TweenInfo.new(.15),{BackgroundTransparency=1}):Play() end end)
- local icons={Home='98755624629571', Main='81344910161871', Character='81589895647169', Visuals='100033680381365', Ball='7733720755', Skin='81973586053257', Tools='85538382643347', Protect='137986121120732', Keybinds='121474456068237', Config='80758916183665', Credits='124560466474914'}
- local icon=create('ImageLabel',{Name='Icon',BackgroundTransparency=1,Size=UDim2.fromOffset(17,17),Position=UDim2.fromOffset(-27,7),Image=if name=='Ball' then '' else 'rbxassetid://'..(icons[name] or icons.Tools),ScaleType=Enum.ScaleType.Fit},nav);bind(icon,'ImageColor3','text')
- if name=='Ball' then
-  local circle=create('Frame',{Name='BallOutline',Size=UDim2.fromScale(1,1),BackgroundTransparency=1},icon);round(circle,9)
-  local stroke=create('UIStroke',{Thickness=1.4},circle);bind(stroke,'Color','muted')
-  local function seam(x1,y1,x2,y2)
-   local dx,dy=x2-x1,y2-y1
-   local line=frame(circle,'muted',{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset((x1+x2)/2,(y1+y2)/2),Size=UDim2.fromOffset(math.sqrt(dx*dx+dy*dy),1.2),Rotation=math.deg(math.atan2(dy,dx))});round(line,1)
-  end
-  seam(3,6,8,8);seam(8,8,13,3);seam(8,8,7,15);seam(8,8,15,11)
- end
- local scroll=create('ScrollingFrame',{Name=name,BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.fromScale(1,1),Visible=false,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollBarThickness=3},content)
- padding(scroll,16,8,16,20);create('UIListLayout',{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder},scroll);pages[name]=scroll
- connect(nav.Activated,function() selectPage(name) end)
- return scroll
-end
-local function section(parent,name)
- local box=frame(parent,'panel',{Name=name,Size=UDim2.new(1,-2,0,0),AutomaticSize=Enum.AutomaticSize.Y});round(box,9); padding(box,14,10,14,12)
- create('UIListLayout',{Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder},box)
- local heading=button(box,name,nil,{Size=UDim2.new(1,0,0,28),TextXAlignment=Enum.TextXAlignment.Left,Font=Enum.Font.BuilderSansMedium,TextSize=15})
- local body=frame(box,'panel',{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y});create('UIListLayout',{Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder},body)
- connect(heading.Activated,function() body.Visible=not body.Visible end)
- return body,heading
-end
-local function addIndex(pageName,sectionName,name,row,heading,body)
- table.insert(index,{page=pageName,section=sectionName,name=name,row=row,heading=heading,body=body})
-end
-local function toggle(parent,pageName,sectionName,name,key,heading)
- local row=frame(parent,'panel',{Size=UDim2.new(1,0,0,38)})
- label(row,name,14,'text',{Size=UDim2.new(1,-72,1,0)})
- local btn=button(row,'','field',{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,0,.5,0),Size=UDim2.fromOffset(40,22)});round(btn,11)
- local knob=frame(btn,'text',{Position=UDim2.fromOffset(3,3),Size=UDim2.fromOffset(16,16)});round(knob,8)
- local function refresh() knob.Position=UDim2.fromOffset(if state[key] then 21 else 3,3); btn.BackgroundColor3=if state[key] then theme.accent else theme.field;knob.BackgroundColor3=if state[key] and theme.bg.R > .5 then Color3.fromRGB(255,255,255) else theme.text end
- table.insert(refreshControls, refresh)
- connect(btn.Activated,function() state[key]=not state[key];for _,update in ipairs(refreshControls) do update() end end);refresh(); addIndex(pageName,sectionName,name,row,heading,parent)
-end
-local home=page('Home'); local mainPage=page('Main'); local character=page('Character'); local visual=page('Visuals'); local skin=page('Skin'); local tools=page('Tools'); local protect=page('Protect'); local keys=page('Keybinds'); local config=page('Config'); local credits=page('Credits')
-local welcome=section(home,'Visão geral')
-label(welcome,'Bem-vindo ao Daishyn Zoom',18,'text',{Size=UDim2.new(1,0,0,30),Font=Enum.Font.BuilderSansMedium})
-label(welcome,'Interface • versão visual',13,'muted',{Size=UDim2.new(1,0,0,22)})
-local session=section(home,'Sessão')
-local metrics=frame(session,'panel',{Size=UDim2.new(1,0,0,58)})
-local metricsLayout=create('UIGridLayout',{CellSize=UDim2.new(.25,-6,0,50),CellPadding=UDim2.fromOffset(8,8),SortOrder=Enum.SortOrder.LayoutOrder},metrics)
-local function metric(name,order)
- local cell=frame(metrics,'panel',{LayoutOrder=order,Size=UDim2.fromOffset(100,50)})
- local value=label(cell,'—',20,'text',{Size=UDim2.new(1,0,0,26),Font=Enum.Font.BuilderSansMedium,TextTruncate=Enum.TextTruncate.AtEnd})
- label(cell,name,12,'muted',{Position=UDim2.fromOffset(0,29),Size=UDim2.new(1,0,0,18)})
- return value
-end
-local fpsValue=metric('FPS',1);local pingValue=metric('Ping',2);local playersValue=metric('Jogadores',3);local timeValue=metric('Sessão',4)
-local function metricsFit()
- local narrow=metrics.AbsoluteSize.X<390;metricsLayout.CellSize=if narrow then UDim2.new(.5,-4,0,50) else UDim2.new(.25,-6,0,50);metrics.Size=UDim2.new(1,0,0,if narrow then 112 else 58)
-end
-connect(metrics:GetPropertyChangedSignal('AbsoluteSize'),metricsFit);metricsFit()
-local sessionStart=os.clock();local samples=0;local elapsed=0;local fps=0
-connect(RunService.RenderStepped,function(dt) if not root.Visible then return end;samples+=1;elapsed+=dt;if elapsed>=1 then fps=math.floor(samples/elapsed+.5);elapsed=0;samples=0 end end)
-task.spawn(function() while not destroyed do
- local ok,ping=pcall(function() return player:GetNetworkPing() end)
- local minutes=math.floor((os.clock()-sessionStart)/60)
- if root.Visible and currentPage=='Home' then fpsValue.Text=if fps>0 then tostring(fps) else '—';pingValue.Text=if ok then tostring(math.floor(ping*1000+.5))..' ms' else '—';playersValue.Text=tostring(#Players:GetPlayers());timeValue.Text=tostring(minutes)..' min' end
- task.wait(1)
- end end)
-local community=section(home,'Comunidade');label(community,'Entre no Discord da comunidade',14,'muted',{Size=UDim2.new(1,0,0,25)})
-local discord=button(community,'Copiar convite',nil,{Size=UDim2.fromOffset(145,32),BackgroundTransparency=0,BackgroundColor3=semantic.discord,TextColor3=Color3.new(1,1,1)});discord.TextColor3=Color3.new(1,1,1);round(discord,6)
-connect(discord.MouseEnter,function() discord.BackgroundColor3=semantic.discordHover end);connect(discord.MouseLeave,function() discord.BackgroundColor3=semantic.discord end)
-local discordInfo=label(community,'',12,'muted',{Size=UDim2.new(1,0,0,20)})
-local inviteBox=create('TextBox',{Text='https://discord.gg/VCqxYy6e6',ClearTextOnFocus=false,TextEditable=false,Visible=false,Size=UDim2.new(1,0,0,30),Font=Enum.Font.BuilderSans,TextSize=13,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0},community);bind(inviteBox,'BackgroundColor3','field');bind(inviteBox,'TextColor3','text');padding(inviteBox,8,0,8,0);round(inviteBox,6)
-connect(discord.Activated,function()
- local copier=setclipboard or toclipboard
- local ok=type(copier)=='function' and pcall(copier,inviteBox.Text)
- if ok then discordInfo.Text='✓ Convite copiado.';discordInfo.TextColor3=semantic.success;inviteBox.Visible=false
- else discordInfo.Text='Copie o link abaixo:';discordInfo.TextColor3=semantic.warning;inviteBox.Visible=true end
-end)
-
-local vb,vh=section(visual,'Aparência da interface');toggle(vb,'Visuals','Aparência da interface','Mostrar descrições','descriptions',vh);toggle(vb,'Visuals','Aparência da interface','Reduzir animações','animations',vh)
-local function note(parent,text)
- local n=label(parent,text,12,'muted',{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,TextWrapped=true});table.insert(descriptions,n);return n
-end
-local function demoField(parent,placeholder)
- local input=create('TextBox',{Text='',PlaceholderText=placeholder,ClearTextOnFocus=false,TextXAlignment=Enum.TextXAlignment.Left,TextSize=13,Font=Enum.Font.BuilderSans,Size=UDim2.new(1,0,0,34),BorderSizePixel=0},parent);bind(input,'BackgroundColor3','field');bind(input,'TextColor3','text');bind(input,'PlaceholderColor3','muted');padding(input,10,0,8,0);round(input,6);return input
-end
-local function demoAction(parent,text)
- local a=button(parent,text,'field',{Size=UDim2.new(1,0,0,34)});round(a,6);return a
-end
-local function selector(parent,name,values)
- local row=frame(parent,'panel',{Size=UDim2.new(1,0,0,38)});label(row,name,14,'text',{Size=UDim2.new(.48,0,1,0)})
- local b=button(row,values[1]..'  ▾','field',{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,0,.5,0),Size=UDim2.new(.48,0,0,30),TextTruncate=Enum.TextTruncate.AtEnd});round(b,6)
- local i=1;connect(b.Activated,function() i=i%#values+1;b.Text=values[i]..'  ▾' end)
-end
-local function demoSlider(parent,name,initial)
- local row=frame(parent,'panel',{Size=UDim2.new(1,0,0,55)});label(row,name,14,'text',{Size=UDim2.new(1,-45,0,24)});local val=label(row,tostring(initial)..'%',12,'muted',{Position=UDim2.new(1,-42,0,0),Size=UDim2.fromOffset(42,24),TextXAlignment=Enum.TextXAlignment.Right})
- local track=button(row,'','field',{Position=UDim2.fromOffset(0,34),Size=UDim2.new(1,0,0,7)});round(track,4);local fill=frame(track,'text',{Size=UDim2.fromScale(initial/100,1)});round(fill,4)
- local function move(x) local n=math.clamp((x-track.AbsolutePosition.X)/math.max(track.AbsoluteSize.X,1),0,1);fill.Size=UDim2.fromScale(n,1);val.Text=tostring(math.floor(n*100+.5))..'%' end
- connect(track.InputBegan,function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then move(i.Position.X) end end)
-end
-local mains=section(mainPage,'Visão geral');note(mains,'Controles desta página serão conectados em uma etapa futura.')
-local chars=section(character,'Personagem');selector(chars,'Aparência',{'Padrão','Personalizado'});note(chars,'Prévia visual: nenhuma alteração é aplicada ao jogo.')
-local bs,bh=section(visual,'Bola');selector(bs,'Visual',{'Padrão','Personalizado'});demoSlider(bs,'Tamanho',50);note(bs,'Controles de demonstração.')
-local skins=section(skin,'Aparência');local preview=frame(skins,'field',{Size=UDim2.new(1,0,0,150)});round(preview,8);label(preview,'Prévia indisponível',14,'muted',{Size=UDim2.fromScale(1,1),TextXAlignment=Enum.TextXAlignment.Center});selector(skins,'Preset',{'Padrão','Nenhum'});note(skins,'Presets visuais estarão disponíveis após conectar o sistema de configurações.')
-local tb=section(tools,'Ferramentas da interface');note(tb,'Preferências visuais e utilitários serão conectados posteriormente.')
-local ps=section(protect,'Personalização');demoField(ps,'Texto de demonstração');selector(ps,'Estilo',{'Padrão','Alternativo'});note(ps,'Prévia local, sem ligação com funções do jogo.')
-local ks=section(keys,'Atalhos da interface');note(ks,'A captura de atalhos será disponibilizada após integração.')
-local cb,ch=section(config,'Interface');toggle(cb,'Config','Interface','Modo compacto','compact',ch)
-local themeButton=button(cb,'Tema: Graphite','field',{Size=UDim2.new(1,0,0,34),TextXAlignment=Enum.TextXAlignment.Left});round(themeButton,6);padding(themeButton,10,0,10,0)
-local themes={
- Graphite={bg=Color3.fromRGB(12,12,14),side=Color3.fromRGB(17,17,19),panel=Color3.fromRGB(22,22,24),field=Color3.fromRGB(32,32,35),selected=Color3.fromRGB(43,43,48),text=Color3.fromRGB(241,241,243),muted=Color3.fromRGB(160,160,169),accent=Color3.fromRGB(230,230,235)},
- Light={bg=Color3.fromRGB(237,237,239),side=Color3.fromRGB(226,226,229),panel=Color3.fromRGB(248,248,249),field=Color3.fromRGB(218,218,222),selected=Color3.fromRGB(198,198,204),text=Color3.fromRGB(26,26,30),muted=Color3.fromRGB(85,85,92),accent=Color3.fromRGB(38,38,44)}}
-local currentTheme='Graphite'
-local function setTheme(name)
- if not themes[name] then return end
- currentTheme=name;state.color=name;theme=themes[name];themeButton.Text='Tema: '..name
- for _,binding in ipairs(bindings) do local object=binding[1];if object.Parent then object[binding[2]]=theme[binding[3]] end end
- for _,refresh in ipairs(refreshControls) do refresh() end
-end
-connect(themeButton.Activated,function() setTheme(if currentTheme=='Graphite' then 'Light' else 'Graphite') end)
-local colors=section(config,'Cores')
-local colorText=label(colors,'Cor de destaque',14,'text',{Size=UDim2.new(1,0,0,26)})
-local palette=frame(colors,'panel',{Size=UDim2.new(1,0,0,38)})
-create('UIListLayout',{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,10)},palette)
-for _,c in ipairs({Color3.fromRGB(230,230,235),Color3.fromRGB(95,165,130),Color3.fromRGB(101,139,224),Color3.fromRGB(191,135,215),Color3.fromRGB(226,178,95)}) do
- local swatch=button(palette,'',nil,{Size=UDim2.fromOffset(32,32),BackgroundTransparency=0,BackgroundColor3=c});round(swatch,16)
- connect(swatch.Activated,function() theme.accent=c;for _,binding in ipairs(bindings) do if binding[3]=='accent' and binding[1].Parent then binding[1][binding[2]]=c end end end)
-end
-local accentPreview=frame(cb,'accent',{Size=UDim2.new(1,0,0,3)});round(accentPreview,2)
-local accessibility=section(config,'Acessibilidade')
-local scaleLabel=label(accessibility,'Tamanho da janela',14,'text',{Size=UDim2.new(1,0,0,25)})
-local scaleButton=demoAction(accessibility,'Escala: 100%')
-local uiScale=create('UIScale',{Scale=1},root)
-local scaleValues={.75,1,1.25};local scaleIndex=2
-connect(scaleButton.Activated,function() scaleIndex=scaleIndex%#scaleValues+1;uiScale.Scale=scaleValues[scaleIndex];state.scale=scaleValues[scaleIndex]*100;scaleButton.Text='Escala: '..state.scale..'%' end)
-local descButton=demoAction(accessibility,'Descrições: visíveis')
-local function refreshDescriptions() for _,obj in ipairs(descriptions) do if obj.Parent then obj.Visible=state.descriptions end end;descButton.Text=if state.descriptions then 'Descrições: visíveis' else 'Descrições: ocultas' end
-connect(descButton.Activated,function() state.descriptions=not state.descriptions;refreshDescriptions();for _,refresh in ipairs(refreshControls) do refresh() end end)
-table.insert(refreshControls,refreshDescriptions)
-
-local exportSection=section(config,'Export & Import')
-local box=create('TextBox',{Name='JSON',Text='',PlaceholderText='Cole as preferências JSON aqui',ClearTextOnFocus=false,TextXAlignment=Enum.TextXAlignment.Left,TextSize=13,Font=Enum.Font.Code,Size=UDim2.new(1,0,0,36),BorderSizePixel=0},exportSection);bind(box,'BackgroundColor3','field');bind(box,'TextColor3','text');bind(box,'PlaceholderColor3','muted');round(box,6);padding(box,8,0,8,0)
-local export=button(exportSection,'→ Exportar JSON','field',{Size=UDim2.new(1,0,0,34)});round(export,6)
-local import=button(exportSection,'Importar JSON','field',{Size=UDim2.new(1,0,0,34)});round(import,6)
-local feedback=label(exportSection,'Preferências apenas nesta sessão.',12,'muted',{Size=UDim2.new(1,0,0,24)})
-connect(export.Activated,function() box.Text=HttpService:JSONEncode({version=1,preferences=state});local copy=setclipboard or toclipboard;if type(copy)=='function' and pcall(copy,box.Text) then feedback.Text='JSON copiado para a área de transferência.' else feedback.Text='JSON gerado; selecione e copie o texto.' end end)
-connect(import.Activated,function()
- if #box.Text>4096 then feedback.Text='JSON excede o tamanho permitido.';return end
- local ok,data=pcall(function() return HttpService:JSONDecode(box.Text) end)
- if not ok or type(data)~='table' or data.version~=1 or type(data.preferences)~='table' then feedback.Text='JSON inválido ou versão incompatível.';return end
- local validated={};for k,v in pairs(data.preferences) do if state[k]==nil or type(v)~=type(state[k]) or (k=='scale' and v~=75 and v~=100 and v~=125) or (k=='color' and not themes[v]) then feedback.Text='Preferência inválida: '..tostring(k);return end;validated[k]=v end
- for k,v in pairs(validated) do state[k]=v end
- setTheme(state.color);uiScale.Scale=state.scale/100;scaleButton.Text='Escala: '..state.scale..'%'
- for _,refresh in ipairs(refreshControls) do refresh() end
- feedback.Text='Preferências importadas nesta sessão.'
-end)
-local changes=section(home,'Atualizações');label(changes,'Interface reorganizada • temas e pesquisa',13,'muted',{Size=UDim2.new(1,0,0,26)})
-local cr=section(credits,'Daishyn Zoom');label(cr,'Protótipo independente de interface.',14,'muted',{Size=UDim2.new(1,0,0,30)})
-selectPage('Home')
-local search=frame(root,'panel',{Name='Search',AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,56),Size=UDim2.new(1,-32,0,250),Visible=false,ZIndex=10});create('UISizeConstraint',{MaxSize=Vector2.new(400,250)},search);round(search,10)
-local input=create('TextBox',{Text='',PlaceholderText='Pesquisar opções...',ClearTextOnFocus=false,Position=UDim2.fromOffset(12,12),Size=UDim2.new(1,-24,0,36),Font=Enum.Font.BuilderSans,TextSize=14,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0,ZIndex=11},search);bind(input,'BackgroundColor3','field');bind(input,'TextColor3','text');bind(input,'PlaceholderColor3','muted');round(input,6);padding(input,10,0,10,0)
-local results=create('ScrollingFrame',{Position=UDim2.fromOffset(12,56),Size=UDim2.new(1,-24,1,-68),BackgroundTransparency=1,BorderSizePixel=0,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollBarThickness=3,ZIndex=11},search);create('UIListLayout',{Padding=UDim.new(0,4)},results)
-local resultConnections={}
-local function updateSearch()
- for _,c in ipairs(resultConnections) do c:Disconnect() end; table.clear(resultConnections)
- for _,child in ipairs(results:GetChildren()) do if child:IsA('GuiObject') then child:Destroy() end end
- for i=#bindings,1,-1 do if not bindings[i][1].Parent then table.remove(bindings,i) end end
- local function normalize(value) value=string.lower(value);for a,b in pairs({['á']='a',['à']='a',['ã']='a',['â']='a',['é']='e',['ê']='e',['í']='i',['ó']='o',['ô']='o',['õ']='o',['ú']='u',['ç']='c'}) do value=value:gsub(a,b) end;return value end
- local query=normalize(input.Text)
- if query=='' then return end
- local found=0
- for _,item in ipairs(index) do
-  if string.find(normalize(item.name..' '..item.section..' '..item.page),query,1,true) then
-   found+=1
-   local b=button(results,item.page..' / '..item.section..' / '..item.name,'field',{Size=UDim2.new(1,0,0,34),TextSize=12,ZIndex=12});round(b,5)
-   table.insert(resultConnections,b.Activated:Connect(function() selectPage(item.page);item.body.Visible=true;search.Visible=false;task.defer(function() if item.row.Parent then local sc=pages[item.page];sc.CanvasPosition=Vector2.new(0,math.max(0,item.row.AbsolutePosition.Y-sc.AbsolutePosition.Y+sc.CanvasPosition.Y-12)) end end) end))
-  end
- end
- if found==0 then label(results,'Nenhum resultado encontrado.',13,'muted',{Size=UDim2.new(1,0,0,34),ZIndex=12}) end
-end
-connect(input:GetPropertyChangedSignal('Text'),updateSearch)
-connect(searchButton.Activated,function() search.Visible=not search.Visible;if search.Visible then input:CaptureFocus() end end)
-local function updateSidebar()
- local compact=state.compact
- side.Size=UDim2.new(0,if compact then 52 else 160,1,0)
- main.Position=UDim2.fromOffset(if compact then 52 else 160,0)
- main.Size=UDim2.new(1,if compact then -52 else -160,1,0)
- brand.Visible=not compact;logo.Position=UDim2.fromOffset(if compact then 12 else 13,17)
- for _,item in ipairs(sidebar:GetChildren()) do if item.Name=='CategoryHeading' then item.Visible=not compact end end
- for name,b in pairs(navs) do b.Text=if compact then '' else (pageTitles[name] or name) end
-end
-connect(collapse.Activated,function() state.compact=not state.compact;for _,refresh in ipairs(refreshControls) do refresh() end end)
-table.insert(refreshControls,updateSidebar);updateSidebar()
-connect(minimize.Activated,function() root.Visible=false;restore.Visible=true end);connect(restore.Activated,function() root.Visible=true;restore.Visible=false end)
-local closePending=false
-connect(close.Activated,function() if closePending then gui:Destroy() else closePending=true;close.Text='?';task.delay(3,function() if not destroyed then closePending=false;close.Text='×' end end) end end)
-local dragging,dragStart,startPosition=false,nil,nil
-connect(header.InputBegan,function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then dragging=true;dragStart=i.Position;startPosition=root.AbsolutePosition;root.AnchorPoint=Vector2.new(0,0);root.Position=UDim2.fromOffset(startPosition.X,startPosition.Y) end end)
-connect(UIS.InputChanged,function(i) if dragging and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then local delta=i.Position-dragStart;local view=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(860,540);root.Position=UDim2.fromOffset(math.clamp(startPosition.X+delta.X,0,math.max(0,view.X-root.AbsoluteSize.X)),math.clamp(startPosition.Y+delta.Y,0,math.max(0,view.Y-root.AbsoluteSize.Y))) end end)
-connect(UIS.InputEnded,function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then dragging=false end end)
-connect(UIS.InputBegan,function(inputObject,processed) if inputObject.KeyCode==Enum.KeyCode.Escape and search.Visible then search.Visible=false;input:ReleaseFocus() end end)
-connect(gui.Destroying,function() destroyed=true;for _,c in ipairs(resultConnections) do c:Disconnect() end;for _,c in ipairs(connections) do c:Disconnect() end end)
-
-local gate=frame(content,'bg',{Name='LoadingGate',Size=UDim2.fromScale(1,1),ZIndex=90})
-local gateText=label(gate,'Verificando acesso e carregando a interface...',14,'muted',{Position=UDim2.fromOffset(18,16),Size=UDim2.new(1,-36,0,80),TextWrapped=true,ZIndex=91})
-return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=index,select=selectPage,gate=gate,gateText=gateText}
-    end
-
-local shellOk, v2Shell = pcall(buildV2Shell)
-if not shellOk then warn('[Daishyn V2] Falha ao abrir GUI: '..tostring(v2Shell)); return end
-task.delay(25,function() if v2Shell.gate and v2Shell.gate.Parent then v2Shell.gateText.Text='Ainda carregando. Verifique a conexão e o console do executor.' end end)
 -- CÓPIA DE TESTE: Zoom Access integrado. Não contém credenciais administrativas.
 -- Zoom Access: controle independente, sem credenciais administrativas.
 local function zoomAccessCheck()
@@ -364,11 +77,7 @@ return authorized == true
 end
 
 
-print("[Daishyn V2] Verificando acesso...")
-local okAccess, authorized = xpcall(zoomAccessCheck, function(e) return tostring(e) end)
-if not okAccess then v2Shell.gateText.Text="Falha ao iniciar a verificação de acesso. Veja o console."; warn("[Daishyn V2] Erro ao iniciar acesso: " .. tostring(authorized)); return end
-if not authorized then v2Shell.gui:Destroy(); warn("[Daishyn V2] Acesso não autorizado ou verificação cancelada."); return end
-print("[Daishyn V2] Acesso autorizado; iniciando...")
+if not zoomAccessCheck() then return end
 
 -- DAISHYN ZOOM | Interface inspirada
 -- Base consolidada: source Codex mais recente + DaishynV8_Atualizado.
@@ -889,15 +598,15 @@ local function makeDraggable(target, handle, onTap)
     end
 end
 
-local SIDE_W = 170
+local SIDE_W = 160
 local win = new("Frame", {
-    Name = "Window", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.82, 0.84),
+    Name = "Window", AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 860, 0, 540),
     BackgroundColor3 = THEME.bg, BorderSizePixel = 0,
 }, gui)
 opacityGroup = win
 round(win, 14)
-local winStroke = outline(win, THEME.accent, 2)
+local winStroke = outline(win, THEME.line, 1)
 skin(win, "bg")
 -- O fundo permanece sólido: um UIGradient no CanvasGroup colore também
 -- os elementos filhos e escurece texto, botões e imagens da janela inteira.
@@ -923,8 +632,8 @@ onStyle(function(sf)
         ColorSequenceKeypoint.new(0.5, custom.border and c or glow2),
         ColorSequenceKeypoint.new(1, c),
     })
-    winGlow.Enabled = sf
-    for _, ring in ipairs(glowRings) do ring.Visible = sf end
+    winGlow.Enabled = false
+    for _, ring in ipairs(glowRings) do ring.Visible = false end
 end)
 local glowClock = 0
 STATE.connect(RunService.Heartbeat, function(dt)
@@ -933,15 +642,15 @@ STATE.connect(RunService.Heartbeat, function(dt)
     glowClock = 0
     if animLevel == 2 and isSoft and win.Visible then winGlow.Rotation = (os.clock() * 40) % 360 end
 end)
-new("UISizeConstraint", { MinSize = Vector2.new(460, 280), MaxSize = Vector2.new(1220, 760) }, win)
+new("UISizeConstraint", { MinSize = Vector2.new(460, 280), MaxSize = Vector2.new(860, 540) }, win)
 local winScale = new("UIScale", { Scale = 1 }, win)
 local uiScaleValue, requestedScale = 1, 1
 local function fitWindowToViewport()
     local camera = workspace.CurrentCamera
     local viewport = camera and camera.ViewportSize
     if not viewport or viewport.X <= 0 or viewport.Y <= 0 then return end
-    local baseWidth = math.clamp(viewport.X * 0.82, 460, 1220)
-    local baseHeight = math.clamp(viewport.Y * 0.84, 280, 760)
+    local baseWidth = 860
+    local baseHeight = 540
     local maxFit = math.min((viewport.X - 20) / baseWidth, (viewport.Y - 20) / baseHeight)
     uiScaleValue = math.max(0.2, math.min(requestedScale, maxFit))
     winScale.Scale = uiScaleValue
@@ -1015,7 +724,7 @@ local hint = label({
 }, side)
 
 local brandLogo = new("ImageLabel", {
-    Image = "rbxassetid://72958300093031", BackgroundTransparency = 1,
+    Image = "rbxthumb://type=Asset&id=93183238335305&w=150&h=150", BackgroundTransparency = 1,
     Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(47, 47), ScaleType = Enum.ScaleType.Fit,
 }, side)
 label({Text = "DAISHYN", Font = FONT.bold, TextSize = 19, TextColor3 = THEME.text,
@@ -1047,7 +756,7 @@ round(logoBadge, 10)
 local logoImage = new("ImageLabel", {
     Name = "DaishynLogo", AnchorPoint = Vector2.new(0.5, 0.5),
     Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1,
-    Image = "rbxassetid://72958300093031", ScaleType = Enum.ScaleType.Fit, ZIndex = 3,
+    Image = "rbxthumb://type=Asset&id=93183238335305&w=150&h=150", ScaleType = Enum.ScaleType.Fit, ZIndex = 3,
 }, logoBadge)
 round(logoImage, 10)
 new("UIAspectRatioConstraint", {AspectRatio = 1, AspectType = Enum.AspectType.FitWithinMaxSize}, logoImage)
@@ -1461,7 +1170,6 @@ local tabs = {}
 local tabCount = 0
 local currentTab = nil
 local rowsReg = {}
-UI._v2Bridge = {tabs=tabs, rows=rowsReg, window=win}
 local searching = false
 
 local searchPage = new("ScrollingFrame", {
@@ -1482,7 +1190,7 @@ reg(emptyLabel, "Nenhuma opção encontrada.")
 
 local function setTitle(key)
     titleKey = key
-    titleLabel.Text = tr(key)
+    titleLabel.Text = tr(key == "Home" and "Início" or key)
 end
 
 function UI.select(name)
@@ -1517,6 +1225,7 @@ function UI.select(name)
         t.btn.BackgroundTransparency = on and 0 or 1
         t.btn.TextColor3 = on and THEME.text or THEME.sub
         if t.caption then t.caption.TextColor3 = on and THEME.text or THEME.sub end
+        if t.icon then t.icon.ImageColor3 = on and THEME.text or THEME.sub end
         if t.iconParts then for _, part in ipairs(t.iconParts) do
             if part:IsA("UIStroke") then part.Color = on and rgb(247,247,250) or rgb(205,205,213)
             else part.BackgroundColor3 = on and rgb(247,247,250) or rgb(205,205,213) end
@@ -1524,8 +1233,8 @@ function UI.select(name)
         if t.border then t.border.Transparency = 1 end
         if t.glow then t.glow.Visible = false end
         if t.activeGradient then t.activeGradient.Enabled = false end
-        t.btn.BackgroundColor3 = on and rgb(49,43,69) or THEME.side
-        t.bar.BackgroundColor3 = rgb(156,135,230)
+        t.btn.BackgroundColor3 = on and rgb(43,43,48) or THEME.side
+        t.bar.BackgroundColor3 = rgb(232,232,237)
         t.bar.Visible = on
       end)
       if not ok then warn("[Daishyn UI] Falha ao atualizar aba " .. tostring(n) .. ": " .. tostring(failure)) end
@@ -1626,9 +1335,9 @@ function UI.tab(name, category, color)
     STATE.connect(holder:GetPropertyChangedSignal("AbsoluteSize"), function() tabData:reflow() end)
 
     -- As categorias mantêm as abas relacionadas juntas na barra lateral.
-    local order = {Main=11, Character=12, Visuals=21, Ball=22, Skin=23, Misc=31, Protect=32,
+    local order = {Home=1, Main=11, Character=12, Visuals=21, Ball=22, Skin=23, Misc=31, Protect=32,
         Keybinds=33, Config=41, ["Créditos"]=42}
-    local heading = {Main={"JOGABILIDADE",10}, Visuals={"VISUAIS",20}, Misc={"FERRAMENTAS",30}, Config={"INTERFACE",40}}
+    local heading = {Home={"VISÃO GERAL",0}, Main={"JOGABILIDADE",10}, Visuals={"VISUAIS",20}, Misc={"FERRAMENTAS",30}, Config={"INTERFACE",40}}
     local section = heading[name]
     if section then
         local groupHeader = tlabel({TextSize=10, Font=FONT.bold, TextColor3=THEME.sub,
@@ -1645,52 +1354,12 @@ function UI.tab(name, category, color)
         BackgroundColor3 = THEME.btn, BackgroundTransparency = 1, AutoButtonColor = false,
         LayoutOrder = order[name] or (50 + tabCount),
     }, nav)
-    -- Ícones desenhados com formas simples: não dependem de caracteres de fonte.
-    local icon = new("Frame", {BackgroundTransparency = 1, Position = UDim2.new(0, 13, 0.5, -11), Size = UDim2.fromOffset(22, 22)}, btn)
+    -- Ícones da interface V2, com proporção quadrada.
+    local iconIds = {Home="98755624629571", Main="81344910161871", Character="81589895647169", Visuals="100033680381365", Skin="81973586053257", Misc="85538382643347", Protect="137986121120732", Keybinds="121474456068237", Config="80758916183665", ["Créditos"]="124560466474914"}
+    local icon = new("ImageLabel", {Name="V2Icon", BackgroundTransparency=1, Position=UDim2.new(0,14,.5,-9), Size=UDim2.fromOffset(18,18), Image="rbxassetid://" .. (iconIds[name] or iconIds.Main), ImageColor3=THEME.sub, ScaleType=Enum.ScaleType.Fit}, btn)
     local iconParts = {}
-    local function segment(x1, y1, x2, y2)
-        local dx, dy = x2-x1, y2-y1
-        local line = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset((x1+x2)/2, (y1+y2)/2),
-            Size = UDim2.fromOffset(math.sqrt(dx*dx+dy*dy), 1.7), Rotation = math.deg(math.atan2(dy, dx)),
-            BackgroundColor3 = THEME.sub, BorderSizePixel = 0}, icon)
-        round(line, 1); table.insert(iconParts, line)
-    end
-    local function path(points)
-        for i = 1, #points - 1 do segment(points[i][1], points[i][2], points[i+1][1], points[i+1][2]) end
-    end
-    local function ring(x, y, w, h)
-        local frame = new("Frame", {Position=UDim2.fromOffset(x,y), Size=UDim2.fromOffset(w,h), BackgroundTransparency=1}, icon)
-        round(frame, math.min(w,h)/2)
-        local stroke = outline(frame, THEME.sub, 1.7); table.insert(iconParts, stroke)
-    end
-    if name == "Skin" then
-        path({{3,6},{7,3},{9,4},{13,4},{15,3},{19,6},{17,10},{15,9},{15,19},{7,19},{7,9},{5,10},{3,6}})
-        path({{9,4},{10,6},{12,6},{13,4}})
-    elseif name == "Main" then
-        path({{2,10},{11,3},{20,10}}); path({{5,9},{5,19},{17,19},{17,9}}); path({{9,19},{9,13},{13,13},{13,19}})
-    elseif name == "Character" then
-        ring(8,2,6,6); path({{4,19},{4,17},{6,13},{9,12},{13,12},{16,13},{18,17},{18,19},{4,19}})
-    elseif name == "Visuals" then
-        path({{3,16},{5,12},{15,3},{19,5},{10,14},{6,16},{3,16}}); path({{13,5},{17,9}}); path({{3,16},{2,20},{6,19},{7,16}})
-    elseif name == "Ball" then
-        ring(2,2,18,18); path({{4,8},{11,11},{17,4}}); path({{11,11},{10,19}}); path({{11,11},{19,14}})
-    elseif name == "Misc" then
-        for _, xy in ipairs({{3,3},{12,3},{3,12},{12,12}}) do
-            path({{xy[1],xy[2]},{xy[1]+6,xy[2]},{xy[1]+6,xy[2]+6},{xy[1],xy[2]+6},{xy[1],xy[2]}})
-        end
-    elseif name == "Protect" then
-        path({{11,2},{19,5},{18,13},{15,17},{11,20},{7,17},{4,13},{3,5},{11,2}}); path({{7,11},{10,14},{15,8}})
-    elseif name == "Keybinds" then
-        path({{2,5},{20,5},{20,17},{2,17},{2,5}})
-        for x=5,17,4 do segment(x,8,x+1,8); segment(x,11,x+1,11) end; segment(7,14,15,14)
-    elseif name == "Config" then
-        ring(7,7,8,8); ring(3,3,16,16)
-        for _, l in ipairs({{11,1,11,4},{11,18,11,21},{1,11,4,11},{18,11,21,11},{4,4,6,6},{16,16,18,18},{16,6,18,4},{4,18,6,16}}) do segment(l[1],l[2],l[3],l[4]) end
-    else
-        path({{11,2},{13,8},{20,8},{15,12},{17,19},{11,15},{5,19},{7,12},{2,8},{9,8},{11,2}})
-    end
     local caption = tlabel({Font = FONT.bold, TextSize = 15, TextColor3 = THEME.text,
-        Position = UDim2.fromOffset(48, 0), Size = UDim2.new(1, -56, 1, 0)}, btn, name)
+        Position = UDim2.fromOffset(48, 0), Size = UDim2.new(1, -56, 1, 0)}, btn, name == "Home" and "Início" or name)
     round(btn, 8)
     surface(btn, "btn")
     local tabBorder = lineStroke(btn)
@@ -1718,7 +1387,7 @@ function UI.tab(name, category, color)
         UI.select(name)
     end)
 
-    tabs[name] = { page = page, btn = btn, bar = bar, border = tabBorder, caption = caption, iconParts = iconParts, glow = activeGlow, activeGradient = activeGradient }
+    tabs[name] = { page = page, btn = btn, bar = bar, border = tabBorder, caption = caption, icon = icon, iconParts = iconParts, glow = activeGlow, activeGradient = activeGradient }
     setmetatable(tabData, Tab)
     tabData:reflow()
     return tabData
@@ -8260,6 +7929,7 @@ gCam:toggle({
 
 local VisuaisPage = UI.tab("Visuals")
 local BallPage = UI.tab("Ball")
+tabs.Ball.btn.Visible = false
 local Visuais = { Efeitos = VisuaisPage, Previsao = BallPage, Cosmeticos = VisuaisPage }
 
 local gFx = Visuais.Efeitos:group("Efeito de Ponto")
@@ -9400,8 +9070,35 @@ do
     end})
 end
 
+-- V2: manter os índices originais dos grupos de Bola para preservar IDs de configuração.
+for _, group in ipairs(BallPage.groups) do table.insert(VisuaisPage.groups, group) end
+table.clear(BallPage.groups)
+VisuaisPage.needsReflow = true
+VisuaisPage:reflow()
+
+-- Página inicial adicionada por último para não alterar os índices das abas existentes.
+do
+    UI.EN["Início"] = "Home"
+    local home = UI.tab("Home")
+    local about = home:group("Visão geral")
+    about:text("Bem-vindo ao Daishyn Zoom")
+    about:text("Interface V2 • acesso e funções existentes")
+    local session = home:group("Sessão")
+    local status = session:text("Carregando informações da sessão...")
+    local start = os.clock()
+    task.spawn(function()
+        while mine() and status.Parent do
+            local ok, ping = pcall(function() return Players.LocalPlayer:GetNetworkPing() end)
+            local count = #Players:GetPlayers()
+            status.Text = string.format("%d jogadores   •   %s   •   %d min", count, ok and (tostring(math.floor(ping * 1000 + .5)) .. " ms") or "Ping indisponível", math.floor((os.clock() - start)/60))
+            task.wait(1)
+        end
+    end)
+    local community = home:group("Comunidade")
+    community:button({Title="Copiar convite do Discord", Desc="Entre na comunidade do Daishyn Zoom.", Callback=discordJoin})
+end
 UI.setHint("Pílula ou tecla do painel")
-UI.select("Main")
+UI.select("Home")
 print("[Daishyn] pronto.")
 
 local autoName = readAutoload()
@@ -9419,7 +9116,7 @@ if isfile and readfile then
         if UI.controls.lang then UI.controls.lang.set(remembered) end
     end
 end
--- A janela antiga permanece oculta.
+UI.reveal()
 -- Seletor da primeira execução desta revisão, depois da autorização.
 do
     local marker = FOLDER .. "/language-intro-v2.txt"
@@ -9470,64 +9167,17 @@ do
         STATE.connect(holder:GetPropertyChangedSignal("AbsoluteSize"),layout);layout()
     end
 end
-
--- V2 usa exatamente a janela do laboratório; páginas originais continuam donas dos controles.
-do
-    print("[Daishyn V2] Construindo interface nova...")
-    local shell = v2Shell
-    local tabs, rowsReg, win = UI._v2Bridge.tabs, UI._v2Bridge.rows, UI._v2Bridge.window
-    -- A página de Bola mantém os IDs, mas aparece junto em Visuais.
-    for _, group in ipairs(BallPage.groups) do table.insert(VisuaisPage.groups, group) end
-    table.clear(BallPage.groups);VisuaisPage.needsReflow=true;VisuaisPage:reflow()
-    local mapping={Main="Main",Character="Character",Visuals="Visuals",Skin="Skin",Tools="Misc",Protect="Protect",Keybinds="Keybinds",Config="Config",Credits="Créditos"}
-    table.clear(shell.index)
-    for newName, oldName in pairs(mapping) do
-        local oldTab=tabs[oldName]
-        if oldTab then
-            local placeholder=shell.pages[newName]
-            if placeholder then placeholder:Destroy() end
-            shell.pages[newName]=oldTab.page
-            oldTab.page.Parent=shell.content
-            oldTab.page.Position=UDim2.fromOffset(0,0)
-            oldTab.page.Size=UDim2.fromScale(1,1)
-            oldTab.page.Visible=false
-        end
-    end
-    for _, entry in ipairs(rowsReg) do
-        for newName, oldName in pairs(mapping) do
-            local oldTab=tabs[oldName]
-            if oldTab and entry.row and entry.row:IsDescendantOf(oldTab.page) then
-                table.insert(shell.index,{page=newName,section="Opções",name=entry.text or "",row=entry.row,body=entry.page})
-                break
-            end
-        end
-    end
-    win.Visible=false
-    UI.toggle=function() shell.root.Visible=not shell.root.Visible;shell.restore.Visible=not shell.root.Visible end
-    UI.isOpen=function() return shell.root.Visible end
-    UI.reveal=function() shell.root.Visible=true;shell.restore.Visible=false end
-    UI.minimizeToBubble=function() shell.root.Visible=false;shell.restore.Visible=true end
-    shell.select("Home")
-    shell.gate.Visible=false
-    STATE.onCleanup(function() if shell.gui.Parent then shell.gui:Destroy() end end)
-    shell.gui.Destroying:Connect(function() STATE.teardown() end)
-    print("[Daishyn V2] Interface nova carregada.")
-end
 if not UI.isOpen or not UI.isOpen() then pcall(UI.toggle) end
 notify("Daishyn Zoom", "Carregado. Toque na bolha pra abrir/fechar.")
 end
 local okMenu, errMenu = xpcall(buildMenu, function(e) return debug.traceback(tostring(e), 2) end)
 if not okMenu then
-    v2Shell.gateText.Text="Erro ao carregar os controles. Veja o console do executor."
-    warn("[Daishyn V2] Erro ao carregar controles: " .. tostring(errMenu))
     showError("buildMenu: " .. tostring(errMenu))
+    pcall(UI.reveal)
+    pcall(UI.toggle)
 end
 
 end
 
 local ok, err = xpcall(main, function(e) return debug.traceback(tostring(e), 2) end)
-if not ok then
-    if v2Shell.gate and v2Shell.gate.Parent then v2Shell.gateText.Text="Erro ao iniciar o Daishyn. Veja o console do executor." end
-    warn("[Daishyn V2] Erro na inicialização: " .. tostring(err))
-    showError(tostring(err))
-end
+if not ok then showError(tostring(err)) end

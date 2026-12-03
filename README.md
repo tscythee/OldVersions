@@ -1,23 +1,37 @@
 # OldVersions
 
-Arquivo de versões anteriores e testes do ecossistema Daishyn.
+Arquivo de versões anteriores e testes do ecossistema Daishyn. A branch `organizacao/arquivo` reúne as sources por projeto. A `main` preserva os caminhos originais para loadstrings existentes.
 
-- `StyleMethod/Versoes` reúne os arquivos Stylehook por nome original. Os números nos nomes indicam versões identificadas no próprio arquivo.
-- `StyleMethod/Diagnosticos` e `StyleMethod/Outros` reúnem a versão de diagnóstico e outros arquivos relacionados.
-- `AutoFarm/Versoes` reúne os Farmhooks numerados. `AutoFarm/Outros` contém os demais arquivos relacionados.
-- `DaishynZoom/Versoes-nao-identificadas` reúne sources identificadas pelo conteúdo, cujos números de versão não foram confirmados.
-- `Daishyn/Versoes` contém arquivos históricos do Daishyn.
+- `StyleMethod` contém versões Stylehook, diagnóstico e outros arquivos relacionados.
+- `AutoFarm` contém versões Farmhook e outros arquivos relacionados.
+- `DaishynZoom` contém sources do Zoom identificadas pelos cabeçalhos. Números de versão não foram confirmados, exceto o identificador anunciado no próprio arquivo beta.
+- `Daishyn` contém arquivos históricos do Daishyn.
 - `Ferramentas`, `Testes` e `Nao-identificados` agrupam os demais arquivos.
 
-Os nomes originais foram mantidos para não atribuir números de versão sem confirmação. A branch `main` mantém os caminhos antigos para compatibilidade com links existentes. Esta organização está na branch `organizacao/arquivo`. O funcionamento de cada versão não foi verificado nesta organização.
+## Nomes anteriores
 
-## Identificação dos nomes pouco descritivos
+A numeração dos arquivos do Zoom serve apenas para distingui-los. Ela não indica versão nem ordem cronológica.
 
-- `0b1v9q1.txt`, `4x06176.txt`, `b0khk7z.txt`, `ddd` e `s07rrtd.txt` trazem o cabeçalho Daishyn Zoom.
-- `message.txt` contém código de Zoom Access e identifica o Daishyn Zoom a partir da linha 82. O arquivo anuncia `1.0.0-beta.1` em uma mensagem de inicialização, sem confirmação de funcionamento.
-- `4x06176.txt` e `zoom` têm conteúdo idêntico no commit que originou esta organização. Ambos foram preservados.
-- `old` identifica Daishyn para Volleyball Legends no cabeçalho, sem número de versão confirmado.
-- `Testingg` começa com código de interface, sem identificação suficiente de projeto nas primeiras linhas.
-- `scythed.lua` está ofuscado. Sua finalidade não foi confirmada pela leitura inicial.
+| Nome anterior | Nome nesta branch |
+| --- | --- |
+| `old` | `Daishyn/Versoes/Daishyn-versao-antiga.lua` |
+| `0b1v9q1.txt` | `DaishynZoom/Versoes-nao-identificadas/DaishynZoom-arquivo-01.lua` |
+| `4x06176.txt` | `DaishynZoom/Versoes-nao-identificadas/DaishynZoom-arquivo-03.lua` |
+| `zoom` | `DaishynZoom/Versoes-nao-identificadas/DaishynZoom-arquivo-04.lua` |
+| `b0khk7z.txt` | `DaishynZoom/Versoes-nao-identificadas/DaishynZoom-arquivo-09.lua` |
+| `ddd` | `DaishynZoom/Versoes-nao-identificadas/DaishynZoom-arquivo-07.lua` |
+| `s07rrtd.txt` | `DaishynZoom/Versoes-nao-identificadas/DaishynZoom-arquivo-08.lua` |
+| `message.txt` | `DaishynZoom/Versoes-nao-identificadas/DaishynZoom-beta1-com-ZoomAccess.lua` |
+| `DaishynZoom1` | `DaishynZoom/Versoes-nao-identificadas/DaishynZoom-arquivo-06.lua` |
+| `daishynzoom` | `DaishynZoom/Versoes-nao-identificadas/DaishynZoom-arquivo-05.lua` |
+| `DaishynUpd.txt` | `DaishynZoom/Versoes-nao-identificadas/DaishynZoom-arquivo-02.lua` |
+| `scythed.lua` | `Nao-identificados/Source-ofuscada-scythed.lua` |
+| `Testingg` | `Testes/Teste-interface-Testingg.lua` |
+| `stylehook8(1).lua` | `StyleMethod/Versoes/stylehook8-diagnostico.lua` |
+| `stylemethod` | `StyleMethod/Outros/stylemethod-obsidian.lua` |
 
-A identificação usa os cabeçalhos e trechos de texto da source. Ela não comprova ordem cronológica, funcionamento ou ausência de bugs.
+`4x06176.txt` e `zoom` tinham conteúdo idêntico quando foram organizados. As duas cópias foram mantidas.
+
+`message.txt` inclui Zoom Access e anuncia `1.0.0-beta.1` na inicialização. `Testingg` é um teste de interface com projeto não confirmado. `scythed.lua` é ofuscado e sua finalidade não foi confirmada.
+
+A identificação por nome e source não comprova funcionamento nem ausência de bugs. Os arquivos foram reorganizados sem executar as sources.

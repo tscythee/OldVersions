@@ -1,6 +1,6 @@
 # OldVersions
 
-Arquivo de versões anteriores e testes do ecossistema Daishyn. A branch `organizacao/arquivo` reúne as sources por projeto. A `main` preserva os caminhos originais para loadstrings existentes.
+Arquivo de versões anteriores e testes do ecossistema Daishyn. As sources estão organizadas por projeto. Os nomes anteriores constam na tabela abaixo e no histórico do Git.
 
 - `StyleMethod` contém versões Stylehook, diagnóstico e outros arquivos relacionados.
 - `AutoFarm` contém versões Farmhook e outros arquivos relacionados.
